@@ -10,6 +10,14 @@ Build standalone executables for TikTools. The host starts one process per reque
 
 Depend on `tiktools-provider-sdk` from this Git repository, pinned to a commit, and Tokio with macros and runtime support. Call `serve` with the same ID as your provider.json. For live.ingest, pass the request to `session.subscribe(request, handler)`. The handler receives the output session, host stream ID and requested channel. Send SessionStart before events, preserve the stream and requested channel ID, and declare only capabilities in the manifest. The SDK cancels the handler on host EOF. Keep credentials out of errors.
 
+For a provider with buffered events use `session.subscribe_cooperative(request, handler)`.
+It validates the request and reports failures the same way. The handler owns
+shutdown. Pin a single `Session::closed()` future before connecting and select
+on it during connection, receive and retry waits. Finish each frame write
+without racing it against EOF. On EOF stop the reader, drain accepted messages
+and report outstanding gaps. Send exactly one `SessionEnd` for a started
+session, then return promptly. A missing end leaves loss unconfirmed at the host.
+
 See [Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) for subscriptions and [TikTok](https://github.com/RemakeLive/tiktools-provider-tiktok) for connection and discovery commands. Providers may implement different capabilities using the same protocol.
 
 Run `cargo test --workspace --locked`. Test local packages with `tiktools provider link <directory>` using a directory containing provider.json and the compiled binary.

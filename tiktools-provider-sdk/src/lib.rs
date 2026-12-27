@@ -88,7 +88,32 @@ pub async fn serve(
 
 impl Session {
     /// Serve a live.ingest subscription until EOF or a transport failure.
+    /// EOF drops the handler immediately, including any pending writes.
+    /// Use [`Self::subscribe_cooperative`] when a clean end must be confirmed.
     pub async fn subscribe(
+        self,
+        request: Request,
+        handle: impl std::ops::AsyncFnOnce(
+            &mut Session,
+            String,
+            String,
+        ) -> Result<(), api::ProviderError>,
+    ) -> io::Result<()> {
+        self.subscribe_cooperative(request, async |session, stream, channel| {
+            tokio::select! {
+                biased;
+                () = Self::closed() => Ok(()),
+                result = handle(session, stream, channel) => result,
+            }
+        })
+        .await
+    }
+
+    /// Validate the subscription and report handler failures as in [`Self::subscribe`],
+    /// but let the handler own shutdown. Pin one [`Self::closed`] future and poll it
+    /// during startup, streaming and retries. On EOF, stop producers, finish pending
+    /// frames and send one SessionEnd if a session started. The host bounds draining.
+    pub async fn subscribe_cooperative(
         mut self,
         request: Request,
         handle: impl std::ops::AsyncFnOnce(
@@ -98,13 +123,7 @@ impl Session {
         ) -> Result<(), api::ProviderError>,
     ) -> io::Result<()> {
         let result = match validated_subscription(request) {
-            Ok((stream, channel)) => {
-                tokio::select! {
-                    biased;
-                    () = Self::closed() => return Ok(()),
-                    result = handle(&mut self, stream, channel) => result,
-                }
-            }
+            Ok((stream, channel)) => handle(&mut self, stream, channel).await,
             Err(error) => Err(error),
         };
         match result {
@@ -200,6 +219,37 @@ mod tests {
             assert!(matches!(request, Err(error) if error.kind() == io::ErrorKind::UnexpectedEof));
         };
         timeout(Duration::from_secs(2), exchange).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn cooperative_handler_owns_the_subscription_until_it_returns() {
+        for request in [
+            Request::Subscribe {
+                stream: "s1".into(),
+                channel: "@Demo".into(),
+            },
+            Request::SubscribeV2 {
+                stream: "s1".into(),
+                channel: "@Demo".into(),
+            },
+        ] {
+            let mut finished = false;
+            let session = Session {
+                output: stdout(),
+                ingest_ceiling: api::live::SCHEMA_VERSION,
+            };
+            session
+                .subscribe_cooperative(request, async |_, stream, channel| {
+                    assert_eq!(stream, "s1");
+                    assert_eq!(channel, "@Demo");
+                    tokio::task::yield_now().await;
+                    finished = true;
+                    Ok(())
+                })
+                .await
+                .unwrap();
+            assert!(finished);
+        }
     }
 
     #[test]
