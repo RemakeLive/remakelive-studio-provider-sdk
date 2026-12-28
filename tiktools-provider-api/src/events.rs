@@ -387,7 +387,7 @@ pub struct GiftEnrichment {
     pub icon_url: Option<String>,
 }
 
-/// One canonical normalized event plus TikTools-only enrichment.
+/// One canonical normalized event plus RemakeLive Studio enrichment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProviderEvent {
     pub base: CanonicalLiveEvent,

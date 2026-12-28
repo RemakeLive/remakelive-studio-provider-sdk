@@ -11,7 +11,7 @@ use tokio::io::AsyncReadExt;
 use tokio::process::{Child, ChildStdout, Command};
 
 /// A provider started with the same single-request, framed standard I/O
-/// exchange used by TikTools. Dropping this value terminates the child.
+/// exchange used by RemakeLive Studio. Dropping this value terminates the child.
 pub struct ProviderProbe {
     child: Child,
     stdout: ChildStdout,

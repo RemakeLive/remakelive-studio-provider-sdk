@@ -1,6 +1,6 @@
-# TikTools LIVE provider SDK
+# RemakeLive Studio LIVE provider SDK
 
-Build standalone executables for TikTools. The host starts one process per request and verifies its manifest, protocol and package integrity. Protocol v1 uses length-prefixed JSON over stdin/stdout. Reserve stdout for frames and send diagnostics to stderr.
+Build standalone executables for RemakeLive Studio. The host starts one process per request and verifies its manifest, protocol and package integrity. Protocol v1 uses length-prefixed JSON over stdin/stdout. Reserve stdout for frames and send diagnostics to stderr.
 
 - `tiktools-provider-sdk` provides the async entry point and session lifecycle.
 - `tiktools-provider-api` defines the wire types and frame limits.
@@ -18,7 +18,7 @@ without racing it against EOF. On EOF stop the reader, drain accepted messages
 and report outstanding gaps. Send exactly one `SessionEnd` for a started
 session, then return promptly. A missing end leaves loss unconfirmed at the host.
 
-See [Twitch](https://github.com/RemakeLive/tiktools-provider-twitch) for subscriptions and [TikTok](https://github.com/RemakeLive/tiktools-provider-tiktok) for connection and discovery commands. Providers may implement different capabilities using the same protocol.
+See [Twitch](https://github.com/RemakeLive/remakelive-studio-provider-twitch) for subscriptions and [TikTok](https://github.com/RemakeLive/remakelive-studio-provider-tiktok) for connection and discovery commands. Providers may implement different capabilities using the same protocol.
 
 Run `cargo test --workspace --locked`. Test local packages with `tiktools provider link <directory>` using a directory containing provider.json and the compiled binary.
 
