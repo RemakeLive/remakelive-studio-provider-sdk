@@ -5,7 +5,7 @@ edition = "2021"
 license = "MIT"
 rust-version = "1.100"
 publish = false
-description = "Process protocol test helpers for TikTools LIVE providers"
+description = "Process protocol test helpers for RemakeLive Studio LIVE providers"
 
 [dependencies]
 tiktools-provider-api = { path = "../tiktools-provider-api" }
